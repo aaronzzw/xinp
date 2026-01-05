@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bot Monitor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Consolas', 'Monaco', monospace;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+        h1 { font-size: 18px; color: #888; }
+        .status { font-size: 14px; }
+        .online { color: #00ff00; }
+        .offline { color: #ff4444; }
+        .main-panel {
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid #222;
+            font-size: 13px;
+        }
+        .row:last-child { border-bottom: none; }
+        .label { color: #888; }
+        .value { font-weight: bold; font-variant-numeric: tabular-nums; }
+        .prices-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .price-card {
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        .price-label { font-size: 12px; color: #888; margin-bottom: 8px; }
+        .price-row { display: flex; justify-content: space-between; font-size: 14px; margin: 4px 0; }
+        .bid { color: #00ff00; }
+        .ask { color: #ff4444; }
+        .spread-box {
+            text-align: center;
+            padding: 25px;
+            margin: 15px 0;
+            border-radius: 8px;
+            font-size: 42px;
+            font-weight: bold;
+        }
+        .tradeable { background: #0a3d0a; color: #00ff00; border: 2px solid #00ff00; }
+        .not-tradeable { background: #1a1a1a; color: #888; border: 2px solid #444; }
+        .signal-text { font-size: 14px; margin-top: 8px; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .stat-box {
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 10px;
+            text-align: center;
+        }
+        .stat-label { font-size: 10px; color: #666; text-transform: uppercase; }
+        .stat-value { font-size: 18px; font-weight: bold; margin-top: 4px; }
+        .positive { color: #00ff00; }
+        .negative { color: #ff4444; }
+        .ticker { font-size: 11px; color: #555; margin-top: 10px; text-align: center; }
+        
+        .config-section {
+            margin-top: 20px;
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .config-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: #1a1a1a;
+            cursor: pointer;
+            border-bottom: 1px solid #333;
+        }
+        .config-header:hover { background: #222; }
+        .config-title { font-size: 14px; color: #888; }
+        .config-toggle { color: #666; font-size: 12px; }
+        .config-body { padding: 15px; display: none; }
+        .config-body.show { display: block; }
+        .config-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #222;
+        }
+        .config-row:last-child { border-bottom: none; }
+        .config-key { font-size: 12px; color: #888; }
+        .config-status { font-size: 12px; padding: 2px 8px; border-radius: 4px; }
+        .config-ok { background: #0a3d0a; color: #00ff00; }
+        .config-missing { background: #3d0a0a; color: #ff4444; }
+        .config-input-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #333;
+        }
+        .config-input {
+            flex: 1;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 8px 12px;
+            color: #e0e0e0;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .config-input:focus { outline: none; border-color: #00ff00; }
+        .config-select {
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 8px 12px;
+            color: #e0e0e0;
+            font-size: 12px;
+            min-width: 180px;
+        }
+        .config-btn {
+            background: #0a3d0a;
+            border: 1px solid #00ff00;
+            border-radius: 4px;
+            padding: 8px 16px;
+            color: #00ff00;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .config-btn:hover { background: #0d4d0d; }
+        .config-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .config-msg { font-size: 11px; color: #888; margin-top: 10px; text-align: center; }
+        .config-msg.success { color: #00ff00; }
+        .config-msg.error { color: #ff4444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>POLYMARKET BOT - CLOB LIVE</h1>
+            <div class="status" id="status">
+                <span class="offline">DISCONNECTED</span>
+            </div>
+        </div>
+
+        <div class="main-panel">
+            <div class="row">
+                <span class="label">Market</span>
+                <span class="value" id="market-id">--</span>
+            </div>
+            <div class="row">
+                <span class="label">Round</span>
+                <span class="value" id="round-info">-- | --:--</span>
+            </div>
+        </div>
+
+        <div class="prices-grid">
+            <div class="price-card">
+                <div class="price-label">YES (BTC Up)</div>
+                <div class="price-row">
+                    <span>Bid:</span>
+                    <span class="bid" id="yes-bid">--</span>
+                </div>
+                <div class="price-row">
+                    <span>Ask:</span>
+                    <span class="ask" id="yes-ask">--</span>
+                </div>
+            </div>
+            <div class="price-card">
+                <div class="price-label">NO (BTC Down)</div>
+                <div class="price-row">
+                    <span>Bid:</span>
+                    <span class="bid" id="no-bid">--</span>
+                </div>
+                <div class="price-row">
+                    <span>Ask:</span>
+                    <span class="ask" id="no-ask">--</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="spread-box not-tradeable" id="spread-box">
+            <div id="spread-value">--</div>
+            <div class="signal-text" id="signal-text">WAITING</div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">Balance</div>
+                <div class="stat-value" id="balance">$1000</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">PnL</div>
+                <div class="stat-value positive" id="pnl">$0.00</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Win Rate</div>
+                <div class="stat-value" id="winrate">0%</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Trades</div>
+                <div class="stat-value" id="trades">0</div>
+            </div>
+        </div>
+
+        <div class="ticker" id="ticker">Tick: 0 | Msg/s: 0</div>
+
+        <div class="config-section">
+            <div class="config-header" onclick="toggleConfig()">
+                <span class="config-title">API 配置</span>
+                <span class="config-toggle" id="config-toggle">▼ 展开</span>
+            </div>
+            <div class="config-body" id="config-body">
+                <div class="config-row">
+                    <span class="config-key">POLYMARKET_API_KEY</span>
+                    <span class="config-status" id="cfg-api-key">检查中...</span>
+                </div>
+                <div class="config-row">
+                    <span class="config-key">POLYMARKET_API_SECRET</span>
+                    <span class="config-status" id="cfg-api-secret">检查中...</span>
+                </div>
+                <div class="config-row">
+                    <span class="config-key">POLYMARKET_PASSPHRASE</span>
+                    <span class="config-status" id="cfg-passphrase">检查中...</span>
+                </div>
+                <div class="config-row">
+                    <span class="config-key">WALLET_PRIVATE_KEY</span>
+                    <span class="config-status" id="cfg-wallet">检查中...</span>
+                </div>
+                <div class="config-msg" id="config-msg">
+                    密钥配置请使用 Replit Secrets 面板或服务器环境变量
+                </div>
+            </div>
+        </div>
+
+        <div class="config-section">
+            <div class="config-header" onclick="toggleUsage()">
+                <span class="config-title">使用说明</span>
+                <span class="config-toggle" id="usage-toggle">▼ 展开</span>
+            </div>
+            <div class="config-body" id="usage-body">
+                <div style="font-size: 13px; line-height: 1.8; color: #ccc;">
+                    <p style="margin-bottom: 12px;"><strong style="color: #00ff00;">可用命令：</strong></p>
+                    <table style="width: 100%; font-size: 12px; border-collapse: collapse;">
+                        <tr style="border-bottom: 1px solid #333;">
+                            <td style="padding: 6px 0; color: #888;">dry-run</td>
+                            <td style="padding: 6px 0;">验证策略（不下单）</td>
+                            <td style="padding: 6px 0; color: #666;"><code>./dry-run &lt;cycles&gt; &lt;size&gt; &lt;profile&gt;</code></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #333;">
+                            <td style="padding: 6px 0; color: #888;">mainnet_live</td>
+                            <td style="padding: 6px 0;">实盘交易</td>
+                            <td style="padding: 6px 0; color: #666;"><code>./mainnet_live &lt;size&gt; &lt;profile&gt;</code></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #333;">
+                            <td style="padding: 6px 0; color: #888;">live_unit_test</td>
+                            <td style="padding: 6px 0;">小额测试订单</td>
+                            <td style="padding: 6px 0; color: #666;"><code>./live_unit_test &lt;size&gt;</code></td>
+                        </tr>
+                    </table>
+                    
+                    <p style="margin: 15px 0 8px;"><strong style="color: #00ff00;">策略配置：</strong></p>
+                    <ul style="padding-left: 20px; color: #aaa;">
+                        <li><span style="color: #888;">conservative</span> - 保守 (move_pct=0.18%)</li>
+                        <li><span style="color: #888;">core</span> - 均衡 (move_pct=0.15%) <span style="color: #00ff00;">推荐</span></li>
+                        <li><span style="color: #888;">aggressive</span> - 激进 (move_pct=0.12%)</li>
+                    </ul>
+                    
+                    <p style="margin: 15px 0 8px;"><strong style="color: #00ff00;">部署步骤：</strong></p>
+                    <ol style="padding-left: 20px; color: #aaa;">
+                        <li>复制二进制文件到服务器</li>
+                        <li>创建 .env 文件配置 API 密钥</li>
+                        <li>运行 <code>./dry-run 10 10 core</code> 验证</li>
+                        <li>使用 tmux 启动实盘：<code>./mainnet_live 10 core</code></li>
+                    </ol>
+                    
+                    <p style="margin: 15px 0 8px;"><strong style="color: #ffff00;">注意事项：</strong></p>
+                    <ul style="padding-left: 20px; color: #aaa;">
+                        <li>CLOB REST API 会屏蔽云服务商 IP，需使用家庭网络或代理</li>
+                        <li>WebSocket 数据不受 IP 限制</li>
+                        <li>日亏损限制 $100，连续失败 5 次自动停止</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let tickCount = 0;
+        let msgCount = 0;
+        let lastMsgTime = Date.now();
+        let yesBid = 0, yesAsk = 0, noBid = 0, noAsk = 0;
+        const SPREAD_THRESHOLD = 0.05;
+
+        function connect() {
+            const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${location.host}/ws`);
+
+            ws.onopen = () => {
+                document.getElementById('status').innerHTML = '<span class="online">CONNECTED</span>';
+                ws.send(JSON.stringify({ action: 'subscribe_btc' }));
+            };
+
+            ws.onmessage = (e) => {
+                msgCount++;
+                tickCount++;
+                try {
+                    const data = JSON.parse(e.data);
+                    handleData(data);
+                } catch (err) {}
+            };
+
+            ws.onclose = () => {
+                document.getElementById('status').innerHTML = '<span class="offline">DISCONNECTED</span>';
+                setTimeout(connect, 1000);
+            };
+
+            ws.onerror = () => ws.close();
+        }
+
+        function handleData(data) {
+            if (data.type === 'round_info' || data.type === 'round_change') {
+                const r = data.round;
+                document.getElementById('market-id').textContent = r.slug || '--';
+                document.getElementById('round-info').textContent = `R${r.roundNumber} | ${formatTime(r.timeToEndSec)}`;
+            }
+
+            if (data.type === 'orderbook') {
+                if (data.yes) {
+                    yesBid = data.yes.bid || 0;
+                    yesAsk = data.yes.ask || 0;
+                    document.getElementById('yes-bid').textContent = yesBid > 0 ? yesBid.toFixed(2) : '--';
+                    document.getElementById('yes-ask').textContent = yesAsk > 0 ? yesAsk.toFixed(2) : '--';
+                }
+                if (data.no) {
+                    noBid = data.no.bid || 0;
+                    noAsk = data.no.ask || 0;
+                    document.getElementById('no-bid').textContent = noBid > 0 ? noBid.toFixed(2) : '--';
+                    document.getElementById('no-ask').textContent = noAsk > 0 ? noAsk.toFixed(2) : '--';
+                }
+                updateSpread();
+                
+                if (data.msgRate) {
+                    document.getElementById('ticker').textContent = `Tick: ${tickCount} | Msg/s: ${data.msgRate}`;
+                }
+            }
+
+            if (data.type === 'stats_update') {
+                const s = data.stats;
+                document.getElementById('balance').textContent = `$${s.balance.toFixed(0)}`;
+                document.getElementById('pnl').textContent = `${s.totalPnl >= 0 ? '+' : ''}$${s.totalPnl.toFixed(2)}`;
+                document.getElementById('pnl').className = `stat-value ${s.totalPnl >= 0 ? 'positive' : 'negative'}`;
+                const total = s.wins + s.losses;
+                document.getElementById('winrate').textContent = total > 0 ? `${(s.wins/total*100).toFixed(0)}%` : '0%';
+                document.getElementById('trades').textContent = total;
+            }
+        }
+
+        function updateSpread() {
+            const yMid = (yesBid + yesAsk) / 2;
+            const nMid = (noBid + noAsk) / 2;
+            const spread = yMid > 0 && nMid > 0 ? Math.abs(1 - yMid - nMid) : 0;
+            const spreadPct = (spread * 100).toFixed(2);
+            const tradeable = spread >= SPREAD_THRESHOLD;
+
+            document.getElementById('spread-value').textContent = `${spreadPct}%`;
+            
+            const box = document.getElementById('spread-box');
+            const signal = document.getElementById('signal-text');
+            
+            if (tradeable) {
+                box.className = 'spread-box tradeable';
+                signal.textContent = 'TRADEABLE';
+            } else {
+                box.className = 'spread-box not-tradeable';
+                signal.textContent = `SPREAD < ${SPREAD_THRESHOLD * 100}%`;
+            }
+        }
+
+        function formatTime(sec) {
+            if (!sec || sec < 0) return '--:--';
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        setInterval(() => {
+            const now = Date.now();
+            const elapsed = (now - lastMsgTime) / 1000;
+            const rate = elapsed > 0 ? Math.round(msgCount / elapsed) : 0;
+            msgCount = 0;
+            lastMsgTime = now;
+        }, 1000);
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/stats');
+                if (res.ok) handleData({ type: 'stats_update', stats: await res.json() });
+            } catch (e) {}
+        }
+
+        function toggleConfig() {
+            const body = document.getElementById('config-body');
+            const toggle = document.getElementById('config-toggle');
+            if (body.classList.contains('show')) {
+                body.classList.remove('show');
+                toggle.textContent = '▼ 展开';
+            } else {
+                body.classList.add('show');
+                toggle.textContent = '▲ 收起';
+                loadConfigStatus();
+            }
+        }
+
+        function toggleUsage() {
+            const body = document.getElementById('usage-body');
+            const toggle = document.getElementById('usage-toggle');
+            if (body.classList.contains('show')) {
+                body.classList.remove('show');
+                toggle.textContent = '▼ 展开';
+            } else {
+                body.classList.add('show');
+                toggle.textContent = '▲ 收起';
+            }
+        }
+
+        async function loadConfigStatus() {
+            try {
+                const res = await fetch('/api/config/status');
+                if (res.ok) {
+                    const data = await res.json();
+                    updateConfigStatus('cfg-api-key', data.api_key);
+                    updateConfigStatus('cfg-api-secret', data.api_secret);
+                    updateConfigStatus('cfg-passphrase', data.passphrase);
+                    updateConfigStatus('cfg-wallet', data.wallet_key);
+                }
+            } catch (e) {
+                console.error('Failed to load config status', e);
+            }
+        }
+
+        function updateConfigStatus(id, configured) {
+            const el = document.getElementById(id);
+            if (configured) {
+                el.textContent = '已配置';
+                el.className = 'config-status config-ok';
+            } else {
+                el.textContent = '未配置';
+                el.className = 'config-status config-missing';
+            }
+        }
+
+        connect();
+        loadStats();
+        setInterval(loadStats, 5000);
+    </script>
+</body>
+</html>

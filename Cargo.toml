@@ -1,0 +1,55 @@
+[package]
+name = "prediction-bot"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "prediction_bot"
+path = "src/lib.rs"
+
+[[bin]]
+name = "prediction-bot"
+path = "src/main.rs"
+
+[[bin]]
+name = "dry-run"
+path = "src/bin/dry_run.rs"
+
+[[bin]]
+name = "mainnet"
+path = "src/bin/mainnet.rs"
+
+[[bin]]
+name = "mainnet_live"
+path = "src/bin/mainnet_live.rs"
+
+[[bin]]
+name = "live_acceptance_test"
+path = "src/bin/live_acceptance_test.rs"
+
+[[bin]]
+name = "console"
+path = "src/bin/console.rs"
+
+[dependencies]
+ratatui = "0.28"
+crossterm = "0.28"
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+rand = "0.8"
+ethers = { version = "2", features = ["rustls"] }
+hex = "0.4"
+thiserror = "1"
+chrono = { version = "0.4", features = ["serde"] }
+hmac = "0.12"
+sha2 = "0.10"
+base64 = "0.21"
+
+[dev-dependencies]
+tempfile = "3"
